@@ -1,0 +1,39 @@
+name: Build Nosmon GBA ROM
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:latest
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          apt-get install -y git python3 python-is-python3 make
+
+      - uses: actions/checkout@v4
+
+      - name: Get Butano
+        run: git clone --depth 1 https://github.com/GValiente/butano.git butano_lib
+
+      - name: Build ROM
+        run: make -j2
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nosmon-gba
+          path: "*.gba"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Nosmon build ${{ github.run_number }}
+          files: "*.gba"
